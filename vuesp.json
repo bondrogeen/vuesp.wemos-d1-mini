@@ -27,9 +27,5 @@
     "docs": "https://github.com/bondrogeen/vuesp.wemos-d1-mini/blob/HEAD/DOCS.md"
   },
   "license": "MIT",
-  "template": {
-    "source": "github:bondrogeen/vuesp",
-    "ref": "master",
-    "commit": "ffe5e3cca22b25a37b724a2ba5530c8606a80906"
-  }
+  "ownerVerify": "vuesp-verify-a7296ccac4c6d1c26d5a288005f461f8"
 }
