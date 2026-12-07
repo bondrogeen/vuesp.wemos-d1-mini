@@ -1,49 +1,34 @@
 # vuesp.wemos-d1-mini
 
-Проект на **ESP8266 (ESP12E)** с локальным веб-интерфейсом [Vuesp](https://github.com/bondrogeen/vuesp).
+Прошивка Vuesp для **ESP8266 (ESP-12E / Wemos D1 mini)**: локальный web UI, Wi-Fi, GPIO, PWM, ADC и скрипты.
 
-## Документация
-
-Подробное описание платы, распиновка, схема и ограничения — в [DOCS.md](./DOCS.md).
+- Прошивка: `6.8.1`
+- Web: `6.8.2`
+- PlatformIO env: `esp8266`
+- `vuesp-components@6.4.2`
 
 ## Порты
 
-| GPIO | Пин ESP12E | Режим по умолчанию | Назначение |
-| --- | --- | --- | --- |
-| 4 | D2 | вход с подтяжкой | кнопка, датчик |
-| 5 | D1 | вход с подтяжкой | кнопка, датчик |
-| 12 | D6 | выход | реле, светодиод |
-| 13 | D7 | PWM | диммер, вентилятор |
-| 14 | D5 | PWM | диммер, вентилятор |
-| 17 | A0 | ADC | аналоговый датчик |
-
-Список портов задаётся в `src/gpio/gpio.cpp` и отображается на странице **GPIO**
-и в карточках дашборда `vue/json/dashboard.json`.
+| GPIO | Пин | Режим |
+| --- | --- | --- |
+| 4 | D2 | вход с подтяжкой |
+| 5 | D1 | вход с подтяжкой |
+| 12 | D6 | выход |
+| 13 | D7 | PWM |
+| 14 | D5 | PWM |
+| 17 | A0 | ADC |
 
 ## Сборка
 
 ```bash
-pio run -e esp8266
-pio run -e esp8266 -t buildfs
-```
-
-Прошивка: `build/esp8266/firmware.bin`, файловая система:
-`build/esp8266/littlefs.bin`.
-
-## Веб-интерфейс
-
-```bash
 cd vue
-npm install
-npm run dev
+npm ci
+npm run build
+
+cd ..
+~/.platformio/penv/bin/pio run -e esp8266
+~/.platformio/penv/bin/pio run -e esp8266 -t upload
+~/.platformio/penv/bin/pio run -e esp8266 -t uploadfs
 ```
 
-## Версии
-
-- 4.0.0 — начальная версия на ESP8266.
-
-## Ссылки
-
-- [Документация](./DOCS.md)
-- [Документация Vuesp](https://docs.vuesp.ru)
-- [vuesp-create](https://github.com/bondrogeen/vuesp-create)
+Подробнее: [DOCS.md](./DOCS.md).

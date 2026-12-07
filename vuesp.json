@@ -1,0 +1,35 @@
+{
+  "$schema": "https://vuesp.ru/schemas/vuesp.json",
+  "version": 1,
+  "repository": "https://github.com/bondrogeen/vuesp.wemos-d1-mini",
+  "name": "vuesp.wemos-d1-mini",
+  "summary": "ESP8266 / Wemos D1 mini с локальным web UI Vuesp: два входа, выход, PWM, ADC и скрипты без облака.",
+  "description": "## Wemos D1 mini / ESP8266\n\nКомпактный узел на ESP8266 (ESP-12E) с локальным web UI Vuesp: Wi-Fi AP+STA, dashboard, GPIO, PWM, ADC, OTA и LittleFS. Облако не требуется.\n\nПорты: GPIO4/5 — входы с подтяжкой, GPIO12 — выход, GPIO13/14 — PWM, GPIO17 (A0) — ADC. Остальные GPIO заняты загрузкой, UART и flash.\n\nСкрипты на bytecode: `$p12`/`$p13`/`$p14` для выходов и PWM, `$p17` для ADC, события `btn*`, `time`, `udp`.",
+  "descriptionEn": "## Wemos D1 mini / ESP8266\n\nA compact ESP8266 (ESP-12E) node with the local Vuesp web UI: Wi-Fi AP+STA, dashboard, GPIO, PWM, ADC, OTA and LittleFS. No cloud required.\n\nPorts: GPIO4/5 pulled-up inputs, GPIO12 output, GPIO13/14 PWM, GPIO17 (A0) ADC. The remaining GPIO are used by boot, UART and flash.\n\nBytecode scripts expose `$p12`/`$p13`/`$p14` for outputs and PWM, `$p17` for ADC, and `btn*`, `time`, `udp` events.",
+  "screenshots": [],
+  "platforms": [
+    "ESP8266"
+  ],
+  "tags": [
+    "esp8266",
+    "wemos",
+    "d1-mini",
+    "gpio",
+    "pwm",
+    "adc",
+    "vuesp"
+  ],
+  "firmware": {
+    "version": "6.8.1",
+    "board": "esp8266"
+  },
+  "links": {
+    "docs": "https://github.com/bondrogeen/vuesp.wemos-d1-mini/blob/HEAD/DOCS.md"
+  },
+  "license": "MIT",
+  "template": {
+    "source": "github:bondrogeen/vuesp",
+    "ref": "master",
+    "commit": "ffe5e3cca22b25a37b724a2ba5530c8606a80906"
+  }
+}

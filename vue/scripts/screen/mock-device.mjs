@@ -1,16 +1,3 @@
-/**
- * Minimal mock of a Vuesp device for local UI work and screenshots.
- *
- * It speaks the same binary WebSocket protocol as the firmware
- * (`src/const/struct.h`) and serves the few HTTP endpoints the web UI uses:
- *
- *   GET /default.json            app config + struct definition
- *   GET /fs?file=/tmp/dashboard.json
- *   GET /fs?file=/www/scripts.txt
- *
- * The struct definition is read from `public/default.json`, so the mock stays
- * in sync with the firmware as long as `npm run struct-and-json` was run.
- */
 import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { extname, join } from 'node:path';
@@ -24,13 +11,14 @@ const VuespStruct = VuespStructModule.default ?? VuespStructModule;
 const DEFAULT_ROOT = fileURLToPath(new URL('../..', import.meta.url));
 
 const parseFirmwareVersion = async (root) => {
-  const text = await readOptional(join(root, '..', 'platformio.ini'), '');
-  const match = /firmware_version\s*=\s*'\{\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\}'/.exec(text);
-  return match ? [Number(match[1]), Number(match[2]), Number(match[3])] : [4, 0, 0];
+  for (const file of ['platformio.generated.ini', 'platformio.ini']) {
+    const text = await readOptional(join(root, '..', file), '');
+    const match = /firmware_version\s*=\s*'\{\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\}'/.exec(text);
+    if (match) return [Number(match[1]), Number(match[2]), Number(match[3])];
+  }
+  return [4, 0, 0];
 };
 
-// Fill the device snapshot with plausible values so screenshots do not show
-// empty dashboards. The shape is taken from the project's own struct.
 const buildDeviceSample = (fields, now) => {
   const names = new Set(fields.map((field) => field.name));
   const isShinwa = names.has('cell1');
@@ -67,7 +55,6 @@ const buildDeviceSample = (fields, now) => {
   if (names.has('dateMonth')) sample.dateMonth = 7;
   if (names.has('dateYear')) sample.dateYear = 25;
 
-  // In the Shinwa dashboard `lastTime === 0` means the device is online.
   if (names.has('lastTime')) sample.lastTime = 0;
   if (names.has('status1')) sample.status1 = 0;
   if (names.has('status3')) sample.status3 = 6;
@@ -124,19 +111,16 @@ const buildPort = (gpio, overrides = {}) => ({
   ...overrides,
 });
 
-/**
- * Starts the mock device server.
- *
- * @param {{ port?: number, silent?: boolean, root?: string }} [options]
- * @returns {Promise<{ port: number, close: () => Promise<void> }>}
- */
 export const startMockDevice = async ({ port = 4173, silent = false, root = DEFAULT_ROOT } = {}) => {
   const defaultJsonText = await readFile(join(root, 'public/default.json'), 'utf8');
   const defaultJson = JSON.parse(defaultJsonText);
+  const keyNames = Object.fromEntries(
+    Object.entries(defaultJson?.struct?.enums?.KEY ?? {}).map(([name, value]) => [value, name])
+  );
   const dashboardJson = await readOptional(join(root, 'json/dashboard.json'), '[]');
   const scriptsTxt = await readOptional(join(root, 'public/scripts.txt'), '');
   const firmwareVersion = await parseFirmwareVersion(root);
-  const deviceFields = defaultJson?.struct?.structs?.Device ?? [];
+  const deviceFields = defaultJson?.struct?.structs?.Device?.fields ?? [];
 
   const struct = new VuespStruct();
   struct.init(defaultJson.struct);
@@ -147,9 +131,9 @@ export const startMockDevice = async ({ port = 4173, silent = false, root = DEFA
       firmware: firmwareVersion,
       totalBytes: 1024 * 1024,
       usedBytes: 214 * 1024,
-      id: 0xda129b,
+      id: 0xe45039,
       uptime: 4 * 3600 + 45 * 60 + 19,
-      name: 'VUESP-DA129B',
+      name: 'vuesp.hw364',
       board: 1,
     },
     settings: {
@@ -183,17 +167,12 @@ export const startMockDevice = async ({ port = 4173, silent = false, root = DEFA
       { comm: 1, comm2: 0, address: [0x28, 0xbb, 0x11, 0x22, 0x33, 0x44, 0x55, 0x77], temp: 18.7 },
     ],
     ports: new Map([
-      [2, buildPort(2, { mode: 2, value: 1, interrupt: 2, isButton: 1 })],
-      [4, buildPort(4, { value: 1 })],
-      [5, buildPort(5, { value: 1 })],
-      [12, buildPort(12, { value: 0 })],
-      [13, buildPort(13, { value: 0 })],
-      [14, buildPort(14, { mode: 128, value: 0 })],
-      [15, buildPort(15, { mode: 0, value: 1, interrupt: 3, isButton: 1 })],
-      [16, buildPort(16, { mode: 130, value: 512 })],
-      [17, buildPort(17, { mode: 130, value: 23 })],
-      [18, buildPort(18, { mode: 131, value: 128 })],
-      [19, buildPort(19, { mode: 129, value: 0 })],
+      [4, buildPort(4, { mode: 2, value: 1, interrupt: 3, isButton: 1 })],
+      [5, buildPort(5, { mode: 2, value: 1, interrupt: 3, isButton: 1 })],
+      [12, buildPort(12, { mode: 0, disabled: 1 })],
+      [13, buildPort(13, { mode: 16, value: 128 })],
+      [14, buildPort(14, { mode: 0, disabled: 1 })],
+      [17, buildPort(17, { mode: 64, value: 512 })],
     ]),
   };
 
@@ -201,18 +180,21 @@ export const startMockDevice = async ({ port = 4173, silent = false, root = DEFA
     '/': [
       { isDir: 1, isFile: 0, size: 0, name: 'www' },
       { isDir: 1, isFile: 0, size: 0, name: 'tmp' },
-      { isDir: 1, isFile: 0, size: 0, name: 'docs' },
-      { isDir: 0, isFile: 1, size: 2048, name: 'config.json' },
-      { isDir: 0, isFile: 1, size: 65536, name: 'scripts.txt' },
-      { isDir: 1, isFile: 0, size: 0, name: 'css' },
-      { isDir: 0, isFile: 1, size: 512214, name: 'index.js' },
-      { isDir: 0, isFile: 1, size: 18432, name: 'index.css' },
     ],
     '/www': [
-      { isDir: 0, isFile: 1, size: 512214, name: 'index.js' },
-      { isDir: 0, isFile: 1, size: 18432, name: 'index.css' },
-      { isDir: 0, isFile: 1, size: 1352, name: 'index.html' },
-      { isDir: 0, isFile: 1, size: 65536, name: 'scripts.txt' },
+      { isDir: 0, isFile: 1, size: 3600, name: 'index.html' },
+      { isDir: 1, isFile: 0, size: 0, name: 'assets' },
+      { isDir: 0, isFile: 1, size: 6640, name: 'default.json' },
+      { isDir: 0, isFile: 1, size: 1280, name: 'scripts.txt' },
+    ],
+    '/www/assets': [
+      { isDir: 0, isFile: 1, size: 114560, name: 'index.js' },
+      { isDir: 0, isFile: 1, size: 13550, name: 'style.css' },
+    ],
+    '/tmp': [
+      { isDir: 0, isFile: 1, size: 2140, name: 'dashboard.json' },
+      { isDir: 0, isFile: 1, size: 116, name: 'device.io' },
+      { isDir: 0, isFile: 1, size: 120, name: 'gpio.io' },
     ],
   };
 
@@ -275,13 +257,11 @@ export const startMockDevice = async ({ port = 4173, silent = false, root = DEFA
       return;
     }
 
-    if (['/cmd', '/update'].includes(url.pathname)) {
+    if (url.pathname === '/update') {
       sendJson(200, { state: 1 });
       return;
     }
 
-    // The Vite dev server serves the SPA itself; this is only a fallback for
-    // direct requests (for example, a favicon probe from the browser).
     if (url.pathname === '/' || extname(url.pathname) === '') {
       response.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
       response.end('Vuesp mock device');
@@ -302,7 +282,17 @@ export const startMockDevice = async ({ port = 4173, silent = false, root = DEFA
 
     socket.on('message', (raw) => {
       const buffer = Buffer.isBuffer(raw) ? raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength) : raw;
-      const message = struct.get(buffer);
+      let message = null;
+      if (buffer.byteLength > 1) {
+        try {
+          message = struct.get(buffer);
+        } catch {
+          message = null;
+        }
+      }
+      if (!message && buffer.byteLength === 1) {
+        message = { key: keyNames[new Uint8Array(buffer)[0]] };
+      }
       if (!message?.key) return;
 
       switch (message.key) {
@@ -347,7 +337,8 @@ export const startMockDevice = async ({ port = 4173, silent = false, root = DEFA
         case 'FILES': {
           const object = message.object ?? {};
           if ((object.command ?? 0) !== 0) break;
-          const list = files[object.name] ?? [];
+          const key = String(object.name ?? '').replace(/\/+$/, '') || '/';
+          const list = files[key] ?? [];
           for (const file of list) send(socket, 'FILES', { command: 0, ...file });
           break;
         }
@@ -391,7 +382,6 @@ export const startMockDevice = async ({ port = 4173, silent = false, root = DEFA
   };
 };
 
-// Allow running the mock standalone: node scripts/screen/mock-device.mjs
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const port = Number(process.env.MOCK_PORT ?? 4173);
   await startMockDevice({ port });

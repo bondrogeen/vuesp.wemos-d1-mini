@@ -1,14 +1,32 @@
 #include "./files.h"
 
+#include "./init/init.h"
+
 void initFS() {
-  if (!LittleFS.begin() && LittleFS.format()) Serial.println(F("Filesystem formatted!"));
+  if (!LittleFS.begin()) {
+    if (LittleFS.format()) {
+#if VUESP_LOG_LEVEL >= 1
+      Serial.println(F("Filesystem formatted!"));
+#endif
+      LittleFS.begin();
+    }
+  }
+  // ConfigStore and temporary uploads live in /tmp; the directory is not part
+  // of the data/ image, so create it on every boot.
+  if (!LittleFS.exists("/tmp")) LittleFS.mkdir("/tmp");
 }
 
 void getInfo(Info* infoFS) {
+#if defined(ESP8266)
   FSInfo fs_info;
   LittleFS.info(fs_info);
   infoFS->totalBytes = fs_info.totalBytes;
   infoFS->usedBytes = fs_info.usedBytes;
+#elif defined(ESP32)
+  infoFS->totalBytes = LittleFS.totalBytes();
+  infoFS->usedBytes = LittleFS.usedBytes();
+#endif
+  updateEthernetInfo(infoFS);
   return;
 }
 
@@ -58,35 +76,4 @@ void getLoadDef(const char* path, uint8_t* buf, size_t size) {
   if (!isOk) {
     writeFile(path, buf, size);
   }
-}
-
-bool loadScriptFromFS(uint8_t id, char* buffer, uint16_t& len) {
-  Serial.println("loadScriptFromFS");
-  Serial.println(id);
-  File file = LittleFS.open("/scripts.txt", "r");
-  if (!file) {
-    return false;
-  }
-  while (file.available()) {
-    String line = file.readStringUntil('\n');
-    line.trim();
-    if (line.length() == 0) continue;
-    int firstColon = line.indexOf(':');
-    if (firstColon == -1) continue;
-    int fileId = line.substring(0, firstColon).toInt();
-    String rest = line.substring(firstColon + 1);
-    int secondColon = rest.indexOf(':');
-    if (secondColon == -1) continue;
-    String script = rest.substring(secondColon + 1);
-
-    if (fileId == id) {
-      strcpy(buffer, script.c_str());
-      len = script.length();
-      file.close();
-      return true;
-    }
-  }
-
-  file.close();
-  return false;
 }
